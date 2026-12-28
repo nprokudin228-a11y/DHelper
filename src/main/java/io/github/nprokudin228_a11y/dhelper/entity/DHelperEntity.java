@@ -56,7 +56,7 @@ public class DHelperEntity extends PathfinderMob {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         if (ownerUUID != null) {
             tag.putUUID("DHelperOwner", ownerUUID);
@@ -64,7 +64,7 @@ public class DHelperEntity extends PathfinderMob {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.hasUUID("DHelperOwner")) {
             ownerUUID = tag.getUUID("DHelperOwner");
