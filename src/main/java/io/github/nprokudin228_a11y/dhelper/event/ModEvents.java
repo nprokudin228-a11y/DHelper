@@ -3,8 +3,10 @@ package io.github.nprokudin228_a11y.dhelper.event;
 import io.github.nprokudin228_a11y.dhelper.DHelper;
 import io.github.nprokudin228_a11y.dhelper.entity.DHelperEntity;
 import io.github.nprokudin228_a11y.dhelper.registry.ModEntities;
+import io.github.nprokudin228_a11y.dhelper.ai.OllamaClient;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.RegisterCommandsEvent;
@@ -61,19 +63,42 @@ public final class ModEvents {
 
     @SubscribeEvent
     public static void onPlayerChat(ServerChatEvent event) {
-        String message = event.getMessage().getString().trim().toLowerCase(Locale.ROOT);
-        if (!(message.startsWith("хелпер") || message.startsWith("дхелпер")
-                || message.startsWith("д-хелпер") || message.startsWith("dhelper"))) {
+        String original = event.getMessage().getString().trim();
+        String normalized = original.toLowerCase(Locale.ROOT);
+        String[] prefixes = {"хелпер", "дхелпер", "д-хелпер", "dhelper"};
+        String request = null;
+
+        for (String prefix : prefixes) {
+            if (normalized.equals(prefix)) {
+                request = "";
+                break;
+            }
+            if (normalized.startsWith(prefix + " ") || normalized.startsWith(prefix + ",")
+                    || normalized.startsWith(prefix + ":")) {
+                request = original.substring(prefix.length()).replaceFirst("^[ ,:]+", "").trim();
+                break;
+            }
+        }
+
+        if (request == null) {
             return;
         }
 
-        String reply;
-        if (message.contains("здарова") || message.contains("привет") || message.contains("ку")) {
-            reply = "Здарова! Я DHelper. Пока я умею следовать за тобой и отвечать на простые обращения. Скоро у меня появится настоящий ИИ!";
-        } else {
-            reply = "Я тебя услышал! Мой интеллект пока в разработке, но скоро я научусь выполнять поручения.";
+        MinecraftServer server = event.getPlayer().getServer();
+        if (server == null) {
+            return;
         }
 
-        event.getPlayer().sendSystemMessage(Component.literal("<DHelper> " + reply));
+        String playerName = event.getPlayer().getGameProfile().getName();
+        OllamaClient.ask(playerName, request).whenComplete((reply, error) -> server.execute(() -> {
+            String text;
+            if (error != null) {
+                text = "Не могу связаться с моей нейросетью. Проверь, запущена ли Ollama на компьютере хоста.";
+            } else {
+                text = reply;
+            }
+            server.getPlayerList().broadcastSystemMessage(
+                    Component.literal("<DHelper> " + text), false);
+        }));
     }
 }
